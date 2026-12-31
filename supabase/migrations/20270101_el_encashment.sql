@@ -2,6 +2,9 @@
 -- Review and apply this file yourself. Do not run it from an automated rebuild.
 -- This migration does not drop, rename, or alter existing tables, columns, or functions.
 -- It does not delete or rewrite existing leave rows until HR posts an encashment.
+-- profiles.role is the enum type app_role, so every role check casts to text first.
+-- Safe to re-run: tables/indexes use IF NOT EXISTS, policies are dropped and recreated,
+-- and functions use CREATE OR REPLACE.
 
 create table if not exists public.el_encashment_batches (
   id uuid primary key default gen_random_uuid(),
@@ -48,7 +51,7 @@ create policy el_encashment_batches_hr_read
   using (
     exists (
       select 1 from public.profiles p
-      where p.id = auth.uid() and lower(p.role) in ('admin', 'hr')
+      where p.id = auth.uid() and lower(p.role::text) in ('admin', 'hr')
     )
   );
 
@@ -61,7 +64,7 @@ create policy el_encashments_read
     employee_id = auth.uid()
     or exists (
       select 1 from public.profiles p
-      where p.id = auth.uid() and lower(p.role) in ('admin', 'hr')
+      where p.id = auth.uid() and lower(p.role::text) in ('admin', 'hr')
     )
   );
 
@@ -94,7 +97,7 @@ declare
   v_posted integer := 0;
   v_skipped jsonb := '[]'::jsonb;
 begin
-  select lower(role) into v_role from public.profiles where id = auth.uid();
+  select lower(role::text) into v_role from public.profiles where id = auth.uid();
   if v_role is null or v_role not in ('admin', 'hr') then
     raise exception 'Only HR or Admin can post EL encashment.';
   end if;
@@ -104,7 +107,7 @@ begin
 
   select id into v_el_type
   from public.leave_types
-  where upper(code) = 'EL'
+  where upper(code::text) = 'EL'
   limit 1;
   if v_el_type is null then
     raise exception 'EL leave type is not configured.';

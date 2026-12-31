@@ -29,7 +29,7 @@ It does not drop, rename, or alter existing tables, columns, or functions.
 3. Paste the contents of `supabase/migrations/20270101_el_encashment.sql`.
 4. Review the function that deducts EL. It updates `leave_opening_balances.used` and `leave_opening_balances.balance` for the EL leave type and encashment year.
 5. If your live balance formula uses other columns or a ledger table, adjust that function **before** posting real encashments.
-6. Run the script once.
+6. Run the script. It is idempotent and can be re-run. `profiles.role` is the enum `app_role`, so the script casts role and leave-type code to text before `lower()` / `upper()`.
 7. Confirm the three new tables and three new functions exist.
 8. Post a test encashment for one employee with a small number of days.
 
